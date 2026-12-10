@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { start, stop, Client, newUser } = require('./helpers');
+const { start, stop, Client, newUser, pool } = require('./helpers');
 
 const SECRET = 'TOP-SECRET salary figures 4815162342';
 let owner, viewer, downloader, stranger, admin, doc;
@@ -136,25 +136,28 @@ test('G2: downloading down to view takes effect immediately', async () => {
   assert.equal((await person.request(`/documents/${doc}/download`)).status, 403);
 });
 
-test('G2: no download succeeds after the revoke response, even under load', async () => {
+// Plays the part of a revoke that is halfway done, to force the overlap that a
+// timing-based test almost never hits.
+test('G2: a download that overlaps a revoke waits for it, then is refused', async () => {
   const person = await newUser('racer');
   await owner.share(doc, person.email, 'download');
-  let revoked = false;
-  const lateSuccesses = [];
-  const hammer = async () => {
-    for (let i = 0; i < 25; i += 1) {
-      const startedAfterRevoke = revoked;
-      const res = await person.request(`/documents/${doc}/download`);
-      if (startedAfterRevoke && res.status === 200) lateSuccesses.push(i);
-    }
-  };
-  const revoke = async () => {
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    await owner.post(`/documents/${doc}/shares/${person.id}/revoke`);
-    revoked = true;
-  };
-  await Promise.all([hammer(), hammer(), hammer(), hammer(), revoke()]);
-  assert.deepEqual(lateSuccesses, []);
+  const revoke = await pool.connect();
+  try {
+    await revoke.query('BEGIN');
+    await revoke.query('SELECT 1 FROM documents WHERE id = $1 FOR UPDATE', [doc]);
+    await revoke.query('DELETE FROM shares WHERE document_id = $1 AND user_id = $2', [doc, person.id]);
+
+    let answered = false;
+    const download = person.request(`/documents/${doc}/download`).then((res) => { answered = true; return res; });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(answered, false, 'the download did not wait for the revoke');
+
+    await revoke.query('COMMIT');
+    assert.equal((await download).status, 404);
+  } finally {
+    await revoke.query('ROLLBACK').catch(() => {});
+    revoke.release();
+  }
 });
 
 test('deleting a document ends all access', async () => {
