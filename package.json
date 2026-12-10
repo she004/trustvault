@@ -1,0 +1,28 @@
+{
+  "name": "trustvault",
+  "version": "1.0.0",
+  "description": "Secure document sharing with server-side access control and a tamper-evident audit trail",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "migrate": "node src/migrate.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "verify-audit": "node scripts/verify-audit.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "cookie-parser": "^1.4.7",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "multer": "^2.5.0",
+    "mupdf": "^1.28.6",
+    "pg": "^8.23.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  }
+}
