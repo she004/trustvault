@@ -2,7 +2,9 @@ const { Pool } = require('pg');
 const config = require('./config');
 
 const pool = new Pool({ connectionString: config.databaseUrl, max: 10 });
-pool.on('error', (err) => console.error('Idle database connection error:', err.message));
+const logError = (err) => console.error('Database connection error:', err.message);
+pool.on('error', logError);                              // idle connections
+pool.on('connect', (client) => client.on('error', logError)); // connections in use
 
 // Runs fn inside one transaction. The action and its audit entry both go through
 // the same client, so either both are saved or neither is.
