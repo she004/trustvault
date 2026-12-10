@@ -23,7 +23,8 @@ function sameOrigin(req, res, next) {
 
 // Per-session token that every logged-in form must send back.
 function csrf(req, res, next) {
-  const sent = Buffer.from(String(req.body?._csrf ?? ''));
+  const field = req.body?._csrf;
+  const sent = Buffer.from(typeof field === 'string' ? field : '');
   const expected = Buffer.from(req.user.csrf_token);
   if (sent.length === expected.length && crypto.timingSafeEqual(sent, expected)) return next();
   return res.status(403).render('error', { title: 'Request refused', message: 'Your form expired. Reload the page and try again.' });

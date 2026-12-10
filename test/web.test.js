@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const zlib = require('node:zlib');
 const { start, stop, Client, newUser, pool } = require('./helpers');
 
 let user;
@@ -72,4 +73,53 @@ test('nobody can register the admin address', async () => {
     method: 'POST', form: { name: 'x', email: 'ADMIN@test.local', password: 'long-password-123' },
   });
   assert.equal(res.status, 400);
+});
+
+// 15,000 full-page fills, compressed: about 1 KB that takes far too long to draw.
+function slowPdf() {
+  const stream = zlib.deflateSync(Buffer.from('0 0 600 600 re f\n'.repeat(60000)));
+  return Buffer.concat([
+    Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n'
+      + '3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 600 600]/Contents 4 0 R>>endobj\n'
+      + `4 0 obj<</Length ${stream.length}/Filter/FlateDecode>>stream\n`),
+    stream,
+    Buffer.from('\nendstream endobj\ntrailer<</Root 1 0 R>>\n%%EOF'),
+  ]);
+}
+
+test('a hostile file cannot freeze the server while it is previewed', async () => {
+  const { id } = await user.upload('slow.pdf', slowPdf());
+  const view = user.request(`/documents/${id}/view`);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const started = Date.now();
+  assert.equal((await new Client().request('/healthz')).status, 200);
+  assert.ok(Date.now() - started < 1000, 'server was blocked by the preview');
+  const res = await view;
+  assert.equal(res.status, 200);
+  assert.match(res.text, /cannot be previewed/);
+});
+
+test('huge image dimensions are rejected before decoding', async () => {
+  const header = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(header);
+  header.writeUInt32BE(16000, 16);
+  header.writeUInt32BE(16000, 20);
+  const { id } = await user.upload('bomb.png', header);
+  assert.match((await user.request(`/documents/${id}/view`)).text, /cannot be previewed/);
+});
+
+test('a dropped database connection does not crash the server', async () => {
+  const held = await pool.connect();
+  const { pid } = (await held.query('SELECT pg_backend_pid() AS pid')).rows[0];
+  await pool.query('SELECT pg_terminate_backend($1)', [pid]);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  held.release(true);
+  assert.equal((await user.request('/documents')).status, 200);
+});
+
+test('a nested CSRF field is refused, not a server error', async () => {
+  const body = new FormData();
+  body.set('_csrf[a]', '1');
+  body.set('file', new Blob(['x']), 'x.txt');
+  assert.equal((await user.request('/documents', { method: 'POST', body })).status, 403);
 });
