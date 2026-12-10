@@ -1,6 +1,6 @@
 <%- include('partials/head') %>
 <h1>All documents</h1>
-<p class="muted">Administrators can manage access and read history. They cannot open file contents.</p>
+<p class="muted">Administrators can manage access and read history. They cannot open a file directly, and every access change they make is recorded.</p>
 <section class="card">
   <% if (!documents.length) { %><p class="empty">No documents yet.</p><% } else { %>
   <div class="scroll"><table>

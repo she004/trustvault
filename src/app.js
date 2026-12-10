@@ -12,7 +12,7 @@ function createApp() {
   const app = express();
   app.set('view engine', 'ejs');
   app.set('views', path.join(__dirname, '..', 'views'));
-  app.set('trust proxy', config.production ? 1 : false);
+  app.set('trust proxy', config.trustProxy);
   app.set('etag', false);
 
   app.use(helmet({

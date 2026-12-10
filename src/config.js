@@ -15,6 +15,8 @@ if (production && auditSecret.length < 32) {
 module.exports = {
   production,
   port: Number(process.env.PORT) || 3000,
+  // Proxies in front of the app, used to find the client's IP address.
+  trustProxy: Number(process.env.TRUST_PROXY ?? (production ? 1 : 0)),
   databaseUrl: required('DATABASE_URL'),
   auditSecret,
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
