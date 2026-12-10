@@ -19,12 +19,16 @@ const RULES = {
 
 // Reads the database on every call. Nothing is cached in the session or process,
 // so a revoke applies to the very next request.
-async function lookup(client, user, documentId, { lock, includeDeleted }) {
+async function lookup(client, user, documentId, { write, includeDeleted }) {
   if (!documentId) return { document: null, role: null };
+  // A per-document lock: shared for reads, exclusive for share, revoke and delete.
+  // Postgres queues these fairly, so a waiting revoke goes ahead of newer reads.
+  // (Row locks do not: a stream of readers could keep a revoke waiting.)
+  const acquire = write ? 'pg_advisory_xact_lock' : 'pg_advisory_xact_lock_shared';
+  await client.query(`SELECT ${acquire}(1, hashtext($1))`, [documentId]);
   const { rows } = await client.query(
     `SELECT id, owner_id, filename, content_type, size, created_at, deleted_at
-       FROM documents WHERE id = $1 ${includeDeleted ? '' : 'AND deleted_at IS NULL'}
-       FOR ${lock}`,
+       FROM documents WHERE id = $1 ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`,
     [documentId],
   );
   const document = rows[0];
@@ -45,15 +49,15 @@ class Refused extends Error {
 }
 
 // Authorise, then run fn, in one transaction.
-//   write: true    locks the document row exclusively. Reads lock it shared, so a
-//                  revoke waits for reads in flight and later reads see the revoke.
+//   write: true    takes the document's lock exclusively. A revoke waits for reads
+//                  already in flight, and reads arriving after it wait for the revoke.
 //   Refusals are logged. Someone with no access gets 404, the same answer as for
 //   an id that does not exist.
 async function withDocument(req, rawId, permission, { write = false, includeDeleted = false, attempt = permission }, fn) {
   const documentId = parseId(rawId);
   const outcome = await transaction(async (client) => {
     const { document, role } = await lookup(client, req.user, documentId, {
-      lock: write ? 'UPDATE' : 'SHARE', includeDeleted,
+      write, includeDeleted,
     });
     const admin = req.user.is_admin;
     if (!document || !RULES[permission](role, admin)) {

@@ -136,28 +136,46 @@ test('G2: downloading down to view takes effect immediately', async () => {
   assert.equal((await person.request(`/documents/${doc}/download`)).status, 403);
 });
 
-// Plays the part of a revoke that is halfway done, to force the overlap that a
-// timing-based test almost never hits.
+// Holds the audit lock so the real revoke stops after deleting the share but
+// before committing. That forces the overlap a timing-based test rarely hits.
 test('G2: a download that overlaps a revoke waits for it, then is refused', async () => {
   const person = await newUser('racer');
   await owner.share(doc, person.email, 'download');
-  const revoke = await pool.connect();
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 300));
+  const gate = await pool.connect();
   try {
-    await revoke.query('BEGIN');
-    await revoke.query('SELECT 1 FROM documents WHERE id = $1 FOR UPDATE', [doc]);
-    await revoke.query('DELETE FROM shares WHERE document_id = $1 AND user_id = $2', [doc, person.id]);
-
-    let answered = false;
-    const download = person.request(`/documents/${doc}/download`).then((res) => { answered = true; return res; });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    assert.equal(answered, false, 'the download did not wait for the revoke');
-
-    await revoke.query('COMMIT');
+    await gate.query('BEGIN');
+    await gate.query('SELECT pg_advisory_xact_lock(727002)');
+    const revoke = owner.post(`/documents/${doc}/shares/${person.id}/revoke`);
+    await pause();
+    const download = person.request(`/documents/${doc}/download`);
+    await pause();
+    await gate.query('COMMIT');
+    assert.equal((await revoke).status, 303);
     assert.equal((await download).status, 404);
   } finally {
-    await revoke.query('ROLLBACK').catch(() => {});
-    revoke.release();
+    await gate.query('ROLLBACK').catch(() => {});
+    gate.release();
   }
+});
+
+test('G2: a recipient flooding requests cannot hold off a revoke', async () => {
+  const person = await newUser('flooder');
+  await owner.share(doc, person.email, 'download');
+  let running = true;
+  const loops = Array.from({ length: 30 }, async () => {
+    while (running) await person.request(`/documents/${doc}/download`);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  const stopFlood = setTimeout(() => { running = false; }, 8000);
+  const started = Date.now();
+  const res = await owner.post(`/documents/${doc}/shares/${person.id}/revoke`);
+  const took = Date.now() - started;
+  running = false;
+  clearTimeout(stopFlood);
+  await Promise.all(loops);
+  assert.equal(res.status, 303);
+  assert.ok(took < 3000, `revoke took ${took} ms`);
 });
 
 test('deleting a document ends all access', async () => {
