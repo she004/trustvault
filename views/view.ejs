@@ -2,7 +2,7 @@
 <p><a href="/documents/<%= document.id %>">← Back</a></p>
 <h1 class="filename"><%= document.filename %></h1>
 <% if (!preview) { %>
-  <p class="card empty">This file cannot be previewed.<% if (!canDownload) { %> Ask the owner for download access.<% } %></p>
+  <p class="card empty">This file cannot be previewed right now (unsupported type, too large or too complex).<% if (!canDownload) { %> Ask the owner for download access.<% } %></p>
 <% } else { %>
   <p class="muted">Watermarked preview · showing <%= preview.pages.length %> of <%= preview.total %> page(s) · this view was recorded</p>
   <% preview.pages.forEach((src, i) => { %>
