@@ -1,0 +1,13 @@
+<%- include('partials/head') %>
+<p><a href="/documents/<%= document.id %>">← Back</a></p>
+<h1 class="filename"><%= document.filename %></h1>
+<% if (!preview) { %>
+  <p class="card empty">This file cannot be previewed.<% if (!canDownload) { %> Ask the owner for download access.<% } %></p>
+<% } else { %>
+  <p class="muted">Watermarked preview · showing <%= preview.pages.length %> of <%= preview.total %> page(s) · this view was recorded</p>
+  <% preview.pages.forEach((src, i) => { %>
+    <img class="page" src="<%= src %>" alt="Page <%= i + 1 %> of <%= document.filename %>">
+  <% }) %>
+<% } %>
+<% if (canDownload) { %><p><a class="button secondary" href="/documents/<%= document.id %>/download">Download original</a></p><% } %>
+<%- include('partials/foot') %>

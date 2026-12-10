@@ -1,0 +1,32 @@
+<%- include('partials/head') %>
+<% if (document) { %><p><a href="<%= document.deleted_at ? '/documents' : '/documents/' + document.id %>">← Back</a></p><% } %>
+<h1><%= title %></h1>
+<% if (document) { %><p class="muted"><%= document.filename %><%= document.deleted_at ? ' (deleted)' : '' %></p><% } %>
+<% if (chain.ok) { %>
+  <p class="alert ok">Integrity check passed: <%= chain.count %> entries, chain intact. Head <code><%= chain.head.slice(0, 16) %></code></p>
+<% } else { %>
+  <p class="alert bad" role="alert">Integrity check FAILED at entry <%= chain.brokenAt %>. The log was changed outside the app.</p>
+<% } %>
+<section class="card">
+  <% if (!entries.length) { %><p class="empty">No activity yet.</p><% } else { %>
+  <div class="scroll"><table>
+    <thead><tr><th>#</th><th>When</th><th>Who</th><th>Action</th><th>Document</th><th>Detail</th><% if (showIp) { %><th>IP</th><% } %></tr></thead>
+    <tbody>
+    <% entries.forEach(e => { %>
+      <tr>
+        <td><%= e.seq %></td><td class="nowrap"><%= fmtDate(e.at) %></td><td><%= e.actor_email %></td>
+        <td><span class="badge <%= e.action %>"><%= e.action %></span></td>
+        <td><% if (e.document_id) { %><a href="/documents/<%= e.document_id %>/audit"><%= e.document_name || e.document_id %></a><% } %></td>
+        <td><%= e.detail || '' %></td>
+        <% if (showIp) { %><td><%= e.ip || '' %></td><% } %>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+  <p>
+    <% if (page > 1) { %><a href="?page=<%= page - 1 %>">← Newer</a><% } %>
+    <% if (hasMore) { %><a href="?page=<%= page + 1 %>">Older →</a><% } %>
+  </p>
+</section>
+<%- include('partials/foot') %>

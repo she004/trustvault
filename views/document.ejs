@@ -1,0 +1,56 @@
+<%- include('partials/head') %>
+<p><a href="/documents">← All documents</a></p>
+<h1 class="filename"><%= document.filename %></h1>
+<p class="muted"><%= fmtSize(document.size) %> · owned by <%= owner.name %> (<%= owner.email %>) · uploaded <%= fmtDate(document.created_at) %> · your role <span class="badge <%= role %>"><%= role %></span></p>
+<%- include('partials/alerts') %>
+<div class="actions">
+  <% if (canView) { %><a class="button" href="/documents/<%= document.id %>/view">View</a><% } %>
+  <% if (canDownload) { %><a class="button secondary" href="/documents/<%= document.id %>/download">Download</a><% } %>
+  <% if (canManage) { %><a class="button secondary" href="/documents/<%= document.id %>/audit">History</a><% } %>
+</div>
+<% if (myLink) { %>
+  <p class="muted">Your personal link: <code><%= baseUrl %>/s/<%= myLink %></code></p>
+<% } %>
+<% if (canManage) { %>
+<section class="card">
+  <h2>Share</h2>
+  <form method="post" action="/documents/<%= document.id %>/shares" class="row">
+    <input type="hidden" name="_csrf" value="<%= user.csrf_token %>">
+    <input type="email" name="email" placeholder="colleague@example.com" required aria-label="Colleague's email">
+    <select name="level" aria-label="Permission level">
+      <option value="view">Can view</option>
+      <option value="download">Can download</option>
+    </select>
+    <button>Grant access</button>
+  </form>
+  <% if (!shares.length) { %><p class="empty">Private. Nobody else can reach this document.</p><% } else { %>
+  <div class="scroll"><table>
+    <thead><tr><th>Person</th><th>Access</th><th>Their link (works only for them)</th><th></th></tr></thead>
+    <tbody>
+    <% shares.forEach(s => { %>
+      <tr>
+        <td><%= s.name %> <span class="muted"><%= s.email %></span></td>
+        <td><span class="badge <%= s.level %>"><%= s.level %></span></td>
+        <td><code>/s/<%= s.link_token %></code></td>
+        <td>
+          <form method="post" action="/documents/<%= document.id %>/shares/<%= s.user_id %>/revoke">
+            <input type="hidden" name="_csrf" value="<%= user.csrf_token %>">
+            <button class="danger">Revoke</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<details class="card">
+  <summary>Delete this document</summary>
+  <p>The file is erased and all access ends. Its audit history is kept.</p>
+  <form method="post" action="/documents/<%= document.id %>/delete">
+    <input type="hidden" name="_csrf" value="<%= user.csrf_token %>">
+    <button class="danger">Delete permanently</button>
+  </form>
+</details>
+<% } %>
+<%- include('partials/foot') %>

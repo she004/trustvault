@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · TrustVault</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>TrustVault</a>
+  <% if (user) { %>
+    <nav>
+      <a href="/documents">Documents</a>
+      <a href="/audit">Audit trail</a>
+      <% if (user.is_admin) { %><a href="/admin">Admin</a><% } %>
+    </nav>
+    <div class="who">
+      <span><%= user.email %></span>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= user.csrf_token %>">
+        <button class="ghost">Log out</button>
+      </form>
+    </div>
+  <% } %>
+</header>
+<main>

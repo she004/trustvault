@@ -1,0 +1,44 @@
+:root { --ink:#14213d; --muted:#5d6980; --line:#e1e5ee; --bg:#f4f6fa; --card:#fff; --accent:#1d4ed8; --ok:#0f7a4f; --bad:#b42318; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+.topbar { display:flex; flex-wrap:wrap; align-items:center; gap:24px; padding:12px 24px; background:var(--ink); color:#fff; }
+.topbar a { color:#fff; } .brand { display:flex; align-items:center; gap:9px; font-weight:700; font-size:17px; }
+.mark { width:16px; height:18px; background:#5eead4; clip-path:polygon(50% 0,100% 18%,92% 72%,50% 100%,8% 72%,0 18%); }
+.topbar nav { display:flex; gap:18px; } .who { margin-left:auto; display:flex; align-items:center; gap:12px; font-size:13px; }
+main { max-width:1040px; margin:0 auto; padding:28px 16px 60px; }
+h1 { font-size:26px; margin:0 0 12px; letter-spacing:-.02em; } h2 { font-size:17px; margin:0 0 12px; }
+.filename { overflow-wrap:anywhere; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin:0 0 18px; box-shadow:0 1px 2px rgba(20,33,61,.05); }
+.narrow { max-width:420px; margin:30px auto; }
+.auth { display:grid; grid-template-columns:1.2fr 1fr; gap:48px; align-items:center; margin-top:40px; }
+.pitch h1 { font-size:40px; line-height:1.15; } .pitch li { margin:8px 0; color:var(--muted); }
+.stack { display:flex; flex-direction:column; gap:14px; } .stack label { display:flex; flex-direction:column; gap:5px; font-weight:600; font-size:13px; }
+.row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+input, select { font:inherit; padding:9px 11px; border:1px solid #c8cfdd; border-radius:8px; background:#fff; color:var(--ink); max-width:100%; }
+.row input[type=email] { flex:1 1 220px; }
+button, .button { font:inherit; font-weight:600; padding:9px 16px; border:1px solid var(--accent); border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; display:inline-block; }
+.button:hover { text-decoration:none; filter:brightness(1.07); }
+.secondary { background:#fff; color:var(--accent); border-color:#c8cfdd; }
+.ghost { background:transparent; border-color:#4b587a; padding:5px 11px; }
+.danger { background:#fff; color:var(--bad); border-color:#f1b7b2; padding:6px 12px; }
+:focus-visible { outline:3px solid #7aa2ff; outline-offset:2px; }
+.actions { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 18px; }
+.scroll { overflow-x:auto; } table { width:100%; border-collapse:collapse; margin-top:6px; }
+th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+th, td { padding:10px 12px 10px 0; border-bottom:1px solid var(--line); vertical-align:middle; }
+tbody tr:last-child td { border-bottom:0; } .nowrap { white-space:nowrap; font-size:13px; }
+code { font-size:12px; background:#eef1f7; padding:2px 6px; border-radius:5px; overflow-wrap:anywhere; }
+.muted { color:var(--muted); font-weight:400; font-size:13px; } .empty { color:var(--muted); margin:8px 0 0; }
+.card.empty { padding:28px; }
+.count { background:#eef1f7; border-radius:20px; padding:1px 9px; font-size:12px; }
+.badge { display:inline-block; padding:2px 9px; border-radius:20px; font-size:12px; font-weight:600; background:#eef1f7; color:var(--ink); }
+.badge.owner, .badge.download { background:#e0eaff; color:#173b9c; }
+.badge.view, .badge.login, .badge.upload, .badge.share { background:#e3f5ec; color:var(--ok); }
+.badge.denied, .badge.login_failed, .badge.revoke, .badge.delete { background:#fdecea; color:var(--bad); }
+.alert { padding:11px 15px; border-radius:9px; border:1px solid; }
+.alert.ok { background:#eaf7f1; border-color:#b7e2cd; color:var(--ok); }
+.alert.bad { background:#fdecea; border-color:#f1b7b2; color:var(--bad); }
+.page { display:block; max-width:100%; height:auto; margin:0 auto 16px; background:#fff; border:1px solid var(--line); box-shadow:0 4px 16px rgba(20,33,61,.08); }
+summary { cursor:pointer; font-weight:600; color:var(--bad); }
+@media (max-width:760px) { .auth { grid-template-columns:1fr; gap:12px; margin-top:0; } .pitch h1 { font-size:28px; } .who { margin-left:0; width:100%; justify-content:space-between; } }

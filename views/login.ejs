@@ -1,0 +1,23 @@
+<%- include('partials/head') %>
+<div class="auth">
+  <section class="pitch">
+    <h1>Share the file.<br>Keep control of it.</h1>
+    <ul>
+      <li>Private until you share it</li>
+      <li>View or download, you decide</li>
+      <li>Revoke takes effect on the next request</li>
+      <li>Every access is written to a tamper-evident log</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Log in</h2>
+    <%- include('partials/alerts') %>
+    <form method="post" action="/login" class="stack">
+      <label>Email <input type="email" name="email" value="<%= values.email || '' %>" required autocomplete="username"></label>
+      <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+      <button>Log in</button>
+    </form>
+    <p class="muted">New here? <a href="/signup">Create an account</a></p>
+  </section>
+</div>
+<%- include('partials/foot') %>

@@ -1,0 +1,14 @@
+<%- include('partials/head') %>
+<section class="card narrow">
+  <h2>Create account</h2>
+  <%- include('partials/alerts') %>
+  <form method="post" action="/signup" class="stack">
+    <label>Name <input name="name" value="<%= values.name || '' %>" required maxlength="80" autocomplete="name"></label>
+    <label>Email <input type="email" name="email" value="<%= values.email || '' %>" required autocomplete="username"></label>
+    <label>Password <input type="password" name="password" required minlength="10" maxlength="200" autocomplete="new-password">
+      <small class="muted">At least 10 characters</small></label>
+    <button>Create account</button>
+  </form>
+  <p class="muted">Already registered? <a href="/login">Log in</a></p>
+</section>
+<%- include('partials/foot') %>

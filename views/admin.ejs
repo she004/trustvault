@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<h1>All documents</h1>
+<p class="muted">Administrators can manage access and read history. They cannot open file contents.</p>
+<section class="card">
+  <% if (!documents.length) { %><p class="empty">No documents yet.</p><% } else { %>
+  <div class="scroll"><table>
+    <thead><tr><th>Name</th><th>Owner</th><th>Size</th><th>Uploaded</th></tr></thead>
+    <tbody>
+    <% documents.forEach(d => { %>
+      <tr><td><a href="/documents/<%= d.id %>"><%= d.filename %></a></td><td><%= d.owner_email %></td>
+          <td><%= fmtSize(d.size) %></td><td><%= fmtDate(d.created_at) %></td></tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <% } %>
+</section>
+<%- include('partials/foot') %>
