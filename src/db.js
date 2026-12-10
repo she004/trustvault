@@ -12,8 +12,10 @@ async function transaction(fn) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+    client.afterCommit = [];
     const result = await fn(client);
     await client.query('COMMIT');
+    client.afterCommit.forEach((task) => task());
     return result;
   } catch (err) {
     await client.query('ROLLBACK').catch(() => {});

@@ -78,6 +78,22 @@ test('G5: tampering that bypasses the triggers is detected by the hash chain', a
   await pool.query('ALTER TABLE audit_log ENABLE TRIGGER USER');
 });
 
+test('G5: removing the newest entries is caught only with a saved anchor', async () => {
+  await pool.query('ALTER TABLE audit_log DISABLE TRIGGER USER');
+  await pool.query('TRUNCATE audit_log');
+  await pool.query('ALTER TABLE audit_log ENABLE TRIGGER USER');
+  await newUser('anchor');
+  const before = await verifyChain();
+  const anchor = { seq: before.count, hash: before.head };
+  assert.equal((await verifyChain(anchor)).ok, true);
+
+  await pool.query('ALTER TABLE audit_log DISABLE TRIGGER USER');
+  await pool.query('DELETE FROM audit_log WHERE seq = $1', [anchor.seq]);
+  await pool.query('ALTER TABLE audit_log ENABLE TRIGGER USER');
+  assert.equal((await verifyChain()).ok, true, 'the chain alone cannot see this');
+  assert.equal((await verifyChain(anchor)).ok, false);
+});
+
 test('G5: hostile text is stored without breaking the chain', async () => {
   await pool.query('ALTER TABLE audit_log DISABLE TRIGGER USER');
   await pool.query('TRUNCATE audit_log');

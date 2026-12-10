@@ -44,10 +44,16 @@ async function record(client, { actor, action, document, detail, ip }) {
     `INSERT INTO audit_log (${columns.join(', ')}) VALUES (${columns.map((_, i) => `$${i + 1}`).join(', ')})`,
     Object.values(entry),
   );
+  // A copy of the chain head outside the database (in the host's logs). Deleting
+  // the newest rows leaves a valid shorter chain; this is how that gets caught.
+  if (config.production) {
+    client.afterCommit?.push(() => console.log(`audit-head ${entry.seq}:${entry.hash}`));
+  }
 }
 
-// Recomputes the whole chain. Any edited, removed or inserted row breaks it.
-async function verifyChain() {
+// Recomputes the whole chain. An edited, inserted or removed row breaks it, except
+// removal of the newest rows, which needs an anchor { seq, hash } saved earlier.
+async function verifyChain(anchor) {
   const { rows } = await pool.query('SELECT * FROM audit_log ORDER BY seq');
   let prev = GENESIS;
   for (let i = 0; i < rows.length; i += 1) {
@@ -56,6 +62,9 @@ async function verifyChain() {
       return { ok: false, count: rows.length, brokenAt: i + 1, head: null };
     }
     prev = row.hash;
+  }
+  if (anchor && rows[anchor.seq - 1]?.hash !== anchor.hash) {
+    return { ok: false, count: rows.length, brokenAt: Math.min(anchor.seq, rows.length + 1), head: null };
   }
   return { ok: true, count: rows.length, brokenAt: null, head: prev };
 }

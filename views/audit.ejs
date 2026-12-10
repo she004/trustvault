@@ -3,7 +3,7 @@
 <h1><%= title %></h1>
 <% if (document) { %><p class="muted"><%= document.filename %><%= document.deleted_at ? ' (deleted)' : '' %></p><% } %>
 <% if (chain.ok) { %>
-  <p class="alert ok">Integrity check passed: <%= chain.count %> entries, chain intact. Head <code><%= chain.head.slice(0, 16) %></code></p>
+  <p class="alert ok">Integrity check passed: <%= chain.count %> entries, chain intact. Head <code><%= chain.count %>:<%= chain.head.slice(0, 16) %></code></p>
 <% } else { %>
   <p class="alert bad" role="alert">Integrity check FAILED at entry <%= chain.brokenAt %>. The log was changed outside the app.</p>
 <% } %>
