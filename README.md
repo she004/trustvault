@@ -72,3 +72,5 @@ npm run verify-audit -- 42:abc...    # also compare with an "audit-head" line fr
 Security reasoning and known gaps: [THREATS.md](THREATS.md). AI usage: [PROMPTS.md](PROMPTS.md).
 
 The preview renderer is [MuPDF](https://mupdf.com/), licensed AGPL.
+Live app: https://trustvault-f9s8.onrender.com
+Demo video: https://drive.google.com/file/d/1ul_X5dePw-SAz4zyeZsJOHVMSSA4M2s8/view?usp=drive_link
